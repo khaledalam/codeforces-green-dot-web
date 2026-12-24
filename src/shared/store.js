@@ -2,15 +2,17 @@
 import { userInfo } from './api.js';
 import { mergeHandles } from './core.js';
 
+const PREFIX = 'cfgd:'; // the website may share its origin with other pages
+
 export const isExtension = Boolean(globalThis.chrome?.storage?.local);
 
 export async function get(key, fallback) {
   if (isExtension) return (await chrome.storage.local.get(key))[key] ?? fallback;
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  try { return JSON.parse(localStorage.getItem(PREFIX + key)) ?? fallback; } catch { return fallback; }
 }
 export async function set(key, value) {
   if (isExtension) return chrome.storage.local.set({ [key]: value });
-  localStorage.setItem(key, JSON.stringify(value));
+  localStorage.setItem(PREFIX + key, JSON.stringify(value));
 }
 
 export const DEFAULTS = { handles: [], apiKey: '', apiSecret: '', dots: true, reminders: true };

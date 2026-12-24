@@ -2,7 +2,7 @@
 
 See which Codeforces friends are online, follow their submissions and recent blog activity, and check upcoming contests.
 
-**Open it: https://khaledalam.github.io/codeforces-green-dot-web/**
+**Open it: https://khaledalam.net/codeforces-green-dot-web/**
 
 - **Website and phone app**: a static site that can be installed from the browser.
 - **Chrome extension**: the same app in a popup, plus an online count on the icon, green dots beside handles on codeforces.com, and contest reminders.
