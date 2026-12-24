@@ -7,7 +7,22 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Release signing reads a file kept outside the repository. Without it, release builds are unsigned.
+def keystoreProperties = new Properties()
+def keystoreFile = file("${System.getProperty('user.home')}/.android/codeforces-green-dot/keystore.properties")
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProperties.load(it) }
+
 android {
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     namespace = "net.khaledalam.codeforcesgreendot"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -24,6 +39,7 @@ android {
     }
     buildTypes {
         release {
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
