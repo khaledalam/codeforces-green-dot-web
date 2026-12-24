@@ -32,6 +32,6 @@ To try the extension, open `chrome://extensions`, turn on Developer mode, choose
 ## Constraints
 
 - Codeforces allows one API call every two seconds. `src/shared/api.js` queues calls to respect that.
-- "Online" means Codeforces reports the person was seen in the last 10 minutes.
+- "Online" means Codeforces reports the person was seen in the last 30 minutes. Codeforces can report this late.
 
 Not affiliated with Codeforces.

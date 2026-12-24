@@ -1,5 +1,6 @@
 // Pure helpers: no network, storage or DOM.
-export const ONLINE_WINDOW = 10 * 60;
+// Codeforces can report lastOnlineTimeSeconds late, so a shorter window misses people.
+export const ONLINE_WINDOW = 30 * 60;
 
 export const now = () => Math.floor(Date.now() / 1000);
 

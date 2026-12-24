@@ -61,12 +61,14 @@ const slim = (u) => ({
   handle: u.handle, rating: u.rating ?? null, rank: u.rank ?? 'unrated', last: u.lastOnlineTimeSeconds, avatar: u.avatar,
 });
 
+const BATCH = 450; // keeps the request URL to a safe length
+
 /** Look up users. One unknown handle fails a whole Codeforces call, so drop it and retry. */
 export async function userInfo(handles) {
   const users = {};
   const missing = [];
-  for (let i = 0; i < handles.length; i += 200) {
-    let batch = handles.slice(i, i + 200);
+  for (let i = 0; i < handles.length; i += BATCH) {
+    let batch = handles.slice(i, i + BATCH);
     while (batch.length) {
       try {
         const found = await call('user.info', { handles: batch.join(';') });

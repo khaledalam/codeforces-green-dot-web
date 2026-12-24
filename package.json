@@ -1,6 +1,6 @@
 {
   "name": "codeforces-green-dot",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "type": "module",
   "description": "See which Codeforces friends are online. Website, installable phone app and Chrome extension with no backend.",

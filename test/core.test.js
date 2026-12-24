@@ -15,8 +15,8 @@ test('merges without case-insensitive duplicates', () => {
   assert.deepEqual(core.mergeHandles(['A'], ['a', 'b', 'B']), ['A', 'b']);
 });
 test('online window, relative time and countdown', () => {
-  assert.equal(core.isOnline(1000, 1600), true);
-  assert.equal(core.isOnline(1000, 1601), false);
+  assert.equal(core.isOnline(1000, 2800), true);
+  assert.equal(core.isOnline(1000, 2801), false);
   assert.equal(core.isOnline(undefined, 5), false);
   assert.equal(core.ago(1000, 1030), 'just now');
   assert.equal(core.ago(0, 5), 'unknown');

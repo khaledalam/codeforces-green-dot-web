@@ -39,7 +39,7 @@ function friendRow(handle, user) {
     h('div', { class: 'face' }, face, online && h('span', { class: 'dot' })),
     h('div', { class: 'grow' },
       h('div', {}, link(`${CF}/profile/${encodeURIComponent(user?.handle ?? handle)}`, user?.handle ?? handle, `handle ${user ? core.rankClass(user.rating) : ''}`)),
-      h('div', { class: 'meta' }, user ? `${online ? 'Online' : `Seen ${core.ago(user.last)}`} · ${user.rating ?? 'unrated'}` : 'Not checked yet')),
+      h('div', { class: 'meta' }, user ? `${online ? 'Online, seen' : 'Seen'} ${core.ago(user.last)} · ${user.rating ?? 'unrated'}` : 'Not checked yet')),
     h('button', { type: 'button', class: 'remove', ariaLabel: `Remove ${handle}`, onclick: () => remove(handle) }, 'Remove'));
 }
 
@@ -195,7 +195,7 @@ async function loadSettings() {
     importForm,
     isExtension && h('div', {}, h('h2', {}, 'Extension'), toggle('dots', 'Show green dots on codeforces.com'), toggle('reminders', 'Remind me 30 minutes before a contest')),
     h('div', {}, h('h2', {}, 'Use it on another device'), h('p', { class: 'note' }, 'Copy your list, then paste it into the add box on the other device.'), h('div', { class: 'row' }, copy)),
-    h('div', {}, h('h2', {}, 'About'), h('p', { class: 'note' }, 'Someone counts as online if Codeforces saw them in the last 10 minutes. Made by ', link('https://khaledalam.net', 'Khaled Alam'), ' (', link(`${CF}/profile/Ninjo`, 'Ninjo'), '). Not affiliated with Codeforces. ', link('privacy.html', 'Privacy'))),
+    h('div', {}, h('h2', {}, 'About'), h('p', { class: 'note' }, 'Someone counts as online if Codeforces saw them in the last 30 minutes. Codeforces can be slow to update this. Made by ', link('https://khaledalam.net', 'Khaled Alam'), ' (', link(`${CF}/profile/Ninjo`, 'Ninjo'), '). Not affiliated with Codeforces. ', link('privacy.html', 'Privacy'))),
   ].filter(Boolean));
 }
 
