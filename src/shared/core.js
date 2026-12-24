@@ -86,3 +86,44 @@ export function calendarUrl(contest) {
   });
   return `https://calendar.google.com/calendar/render?${q}`;
 }
+
+/** Friends list order and filters. Starred people always come first. */
+export function arrange(rows, { query = '', onlineOnly = false, sort = 'seen' } = {}) {
+  const q = query.trim().toLowerCase();
+  const rating = (a, b) => (b.rating ?? -1) - (a.rating ?? -1);
+  return rows
+    .filter((r) => (!onlineOnly || r.online) && (!q || r.handle.toLowerCase().includes(q)))
+    .sort((a, b) => b.starred - a.starred || (sort === 'rating' ? rating(a, b) : b.online - a.online) || byPresence(a, b));
+}
+
+/** Summarise a submission history. The same problem can appear in two divisions, so count by name. */
+export function solvedStats(subs, at = now()) {
+  const solved = new Map();
+  for (const x of subs) if (x.verdict === 'OK' && !solved.has(x.problem.name)) solved.set(x.problem.name, x.problem);
+  const buckets = {};
+  for (const p of solved.values()) if (p.rating) { const b = Math.floor(p.rating / 200) * 200; buckets[b] = (buckets[b] ?? 0) + 1; }
+  const day = (t) => Math.floor(t / 86400);
+  const days = new Set(subs.filter((x) => x.verdict === 'OK').map((x) => day(x.creationTimeSeconds)));
+  let streak = 0;
+  for (let d = days.has(day(at)) ? day(at) : day(at) - 1; days.has(d); d--) streak++;
+  return {
+    solved: solved.size, streak, names: [...solved.keys()],
+    recent: new Set(subs.filter((x) => x.verdict === 'OK' && at - x.creationTimeSeconds < 30 * 86400).map((x) => x.problem.name)).size,
+    buckets: Object.entries(buckets).map(([from, count]) => ({ from: Number(from), count })).sort((a, b) => a.from - b.from),
+  };
+}
+
+/** Problems friends solved that I have not: most popular first, then closest to my rating. */
+export function suggestions(subs, mySolved, myRating) {
+  const mine = new Set(mySolved);
+  const found = new Map();
+  for (const x of subs) {
+    if (x.verdict !== 'OK' || mine.has(x.problem.name)) continue;
+    const item = found.get(x.problem.name) ?? { problem: x.problem, by: new Map() };
+    item.by.set(x.who.handle, x.who);
+    found.set(x.problem.name, item);
+  }
+  const distance = (p) => Math.abs((p.rating ?? 5000) - (myRating ?? 1200));
+  return [...found.values()].map((i) => ({ ...i, by: [...i.by.values()] }))
+    .sort((a, b) => b.by.length - a.by.length || distance(a.problem) - distance(b.problem));
+}

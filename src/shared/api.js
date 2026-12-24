@@ -59,6 +59,7 @@ export async function call(method, params = {}, auth = null) {
 
 const slim = (u) => ({
   handle: u.handle, rating: u.rating ?? null, rank: u.rank ?? 'unrated', last: u.lastOnlineTimeSeconds, avatar: u.avatar,
+  maxRating: u.maxRating ?? null, fans: u.friendOfCount ?? 0, contribution: u.contribution ?? 0, joined: u.registrationTimeSeconds,
 });
 
 const BATCH = 450; // keeps the request URL to a safe length
@@ -90,9 +91,18 @@ export async function userInfo(handles) {
   return { users, missing };
 }
 
-export const friends = (auth) => call('user.friends', { onlyOnline: 'false' }, auth);
+export const friends = (auth, onlyOnline = false) => call('user.friends', { onlyOnline: String(onlyOnline) }, auth);
 export const recentActions = () => call('recentActions', { maxCount: '50' });
-export const submissions = (handle) => call('user.status', { handle, from: '1', count: '5' });
+
+const slimSubmission = (s) => ({
+  id: s.id, creationTimeSeconds: s.creationTimeSeconds, verdict: s.verdict, passedTestCount: s.passedTestCount,
+  programmingLanguage: s.programmingLanguage, ms: s.timeConsumedMillis, bytes: s.memoryConsumedBytes,
+  problem: { contestId: s.problem.contestId, index: s.problem.index, name: s.problem.name, rating: s.problem.rating },
+});
+export const submissions = async (handle, count = 20) =>
+  (await call('user.status', { handle, from: '1', count: String(count) })).map(slimSubmission);
+export const ratingHistory = async (handle) =>
+  (await call('user.rating', { handle })).map((r) => ({ contest: r.contestName, time: r.ratingUpdateTimeSeconds, old: r.oldRating, rating: r.newRating }));
 
 export async function contests() {
   const list = await call('contest.list', { gym: 'false' });

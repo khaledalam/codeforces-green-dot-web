@@ -1,0 +1,36 @@
+name: Telegram channel
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency: telegram
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/cache/restore@v4
+        with:
+          path: telegram-state.json
+          key: telegram-${{ github.run_id }}
+          restore-keys: telegram-
+      - run: node scripts/telegram.mjs
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: ${{ vars.TELEGRAM_CHAT || '@cfgreendot' }}
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('telegram-state.json') != ''
+        with:
+          path: telegram-state.json
+          key: telegram-${{ github.run_id }}
+      # GitHub pauses schedules after 60 days without commits. Enabling again resets that.
+      - run: gh workflow enable telegram.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

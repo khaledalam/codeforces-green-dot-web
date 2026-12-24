@@ -7,6 +7,9 @@ See which Codeforces friends are online, follow their submissions and recent blo
 - **Website and phone app**: a static site that can be installed from the browser.
 - **Chrome extension**: the same app in a popup, plus an online count on the icon, green dots beside handles on codeforces.com, and contest reminders.
 
+- **iOS and Android apps**: the same app in a native shell (`mobile`), with contest reminders.
+- **Telegram channel bot**: posts new Codeforces blog entries and contest reminders from a scheduled GitHub Action.
+
 There is no backend, account or database. Each browser calls the public Codeforces API directly and keeps its data locally.
 
 ## Develop
@@ -27,7 +30,23 @@ To try the extension, open `chrome://extensions`, turn on Developer mode, choose
 | --- | --- |
 | `src/shared` | Interface, API client and storage used by both versions |
 | `src/web` | Page shell, web app manifest and offline worker |
+| `mobile` | iOS and Android projects |
 | `src/extension` | Manifest V3 files, background worker and codeforces.com content script |
+
+## Phone apps
+
+`mobile` uses [Capacitor](https://capacitorjs.com) and needs Node 24 or later, plus Xcode or Android Studio.
+
+```sh
+cd mobile
+npm install
+npm run ios      # build, sync and open Xcode
+npm run android  # build, sync and open Android Studio
+```
+
+## Telegram bot
+
+`.github/workflows/telegram.yml` runs `scripts/telegram.mjs` about every 15 minutes. It does nothing visible until the repository secret `TELEGRAM_BOT_TOKEN` is set. The bot must be an admin of the channel. The channel defaults to `@cfgreendot`; set the repository variable `TELEGRAM_CHAT` to change it. Run the script locally without a token to preview messages.
 
 ## Constraints
 

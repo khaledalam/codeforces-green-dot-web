@@ -63,3 +63,38 @@ test('reports an outage clearly', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('network'); });
   await assert.rejects(contests(), /not responding/);
 });
+test('arranges friends with stars first', () => {
+  const rows = [
+    { handle: 'a', last: 1, rating: 3000, online: false, starred: false },
+    { handle: 'b', last: 9, rating: 1000, online: true, starred: false },
+    { handle: 'c', last: 0, rating: null, online: false, starred: true },
+  ];
+  const order = (o) => core.arrange(rows, o).map((r) => r.handle).join('');
+  assert.equal(order(), 'cba');
+  assert.equal(order({ sort: 'rating' }), 'cab');
+  assert.equal(order({ onlineOnly: true }), 'b');
+  assert.equal(order({ query: 'A' }), 'a');
+});
+const sub = (name, day, rating, verdict = 'OK', who) => ({ verdict, creationTimeSeconds: day * 86400 + 5, problem: { name, rating }, who });
+test('summarises solved problems and streak', () => {
+  const s = core.solvedStats([sub('A', 100, 800), sub('A', 99, 800), sub('B', 98, 1250), sub('C', 97, 900, 'WRONG_ANSWER'), sub('D', 50)], 101 * 86400);
+  assert.equal(s.solved, 3);
+  assert.equal(s.recent, 2);
+  assert.equal(s.streak, 3);
+  assert.deepEqual(s.buckets, [{ from: 800, count: 1 }, { from: 1200, count: 1 }]);
+});
+test('suggests problems friends solved', () => {
+  const x = { handle: 'x' }, y = { handle: 'y' };
+  const list = core.suggestions([sub('far', 1, 3000, 'OK', x), sub('near', 1, 1300, 'OK', x), sub('both', 1, 3500, 'OK', x), sub('both', 1, 3500, 'OK', y), sub('mine', 1, 800, 'OK', x), sub('no', 1, 800, 'WRONG_ANSWER', x)], ['mine'], 1200);
+  assert.deepEqual(list.map((i) => i.problem.name), ['both', 'near', 'far']);
+});
+test('plans Telegram messages once', async () => {
+  const { plan } = await import('../scripts/telegram.mjs');
+  const blog = { id: 1, title: '<p>A &amp; B &lt;x&gt;</p>', authorHandle: 'me', creationTimeSeconds: 200 };
+  const actions = [{ blogEntry: blog }, { blogEntry: blog }, { blogEntry: { ...blog, id: 2, creationTimeSeconds: 50 } }, { blogEntry: { ...blog, id: 3 }, comment: {} }];
+  const contests = [{ id: 7, name: 'R', start: 1000 + 3600 }, { id: 8, name: 'S', start: 1000 + 80000 }, { id: 9, name: 'T', start: 10 }];
+  const first = plan(actions, contests, { since: 100, sent: [] }, 1000);
+  assert.deepEqual(first.map((m) => m.key), ['blog-1', 'hour-7', 'day-8']);
+  assert.match(first[0].text, /<b>A &amp; B &lt;x&gt;<\/b>/);
+  assert.equal(plan(actions, contests, { since: 100, sent: first.map((m) => m.key) }, 1000).length, 0);
+});

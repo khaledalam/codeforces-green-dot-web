@@ -1,14 +1,27 @@
 import { contests } from './shared/api.js';
-import { cached, get, mergeSettingsHandles, presence, set, settings } from './shared/store.js';
+import { cached, get, mergeSettingsHandles, presence, set, settings, watched } from './shared/store.js';
 import { isOnline, now } from './shared/core.js';
 
 const REMIND_BEFORE = 30 * 60;
 
+// Tell the user when a starred friend goes from offline to online.
+async function alertStarred(rows) {
+  const before = await get('starredOnline', null);
+  const current = rows.filter((r) => r.starred && r.online);
+  await set('starredOnline', current.map((r) => r.key));
+  if (!before || !(await settings()).alerts) return;
+  for (const r of current.filter((x) => !before.includes(x.key)).slice(0, 5)) {
+    await chrome.notifications.create(`friend-${r.handle}`, {
+      type: 'basic', iconUrl: 'icons/128.png', title: `${r.handle} is online`, message: 'Your starred friend is on Codeforces.',
+    });
+  }
+}
+
 async function refreshBadge(force) {
-  const { handles } = await settings();
-  const { users, error } = handles.length ? await presence(handles, force) : { users: {} };
+  const { rows, error } = await watched(force);
   if (error) return; // keep the last known count
-  const online = new Set(Object.values(users).filter((u) => isOnline(u.last)).map((u) => u.handle)).size;
+  const online = rows.filter((r) => r.online).length;
+  await alertStarred(rows);
   await chrome.action.setBadgeBackgroundColor({ color: '#138a36' });
   await chrome.action.setBadgeTextColor({ color: '#ffffff' });
   await chrome.action.setBadgeText({ text: online ? String(online) : '' });
@@ -45,7 +58,8 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 
 chrome.notifications.onClicked.addListener((id) => {
-  chrome.tabs.create({ url: `https://codeforces.com/contest/${id.replace('contest-', '')}` });
+  const [, kind, target] = /^(contest|friend)-(.+)$/.exec(id);
+  chrome.tabs.create({ url: `https://codeforces.com/${kind === 'contest' ? 'contest' : 'profile'}/${encodeURIComponent(target)}` });
   chrome.notifications.clear(id);
 });
 

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CF Green Dot</string>
+    <string name="title_activity_main">CF Green Dot</string>
+    <string name="package_name">net.khaledalam.codeforcesgreendot</string>
+    <string name="custom_url_scheme">net.khaledalam.codeforcesgreendot</string>
+</resources>

@@ -12,7 +12,7 @@ for (const [target, page] of [['web', 'index.html'], ['extension', 'popup.html']
   mkdirSync(`${out}/shared`, { recursive: true });
   cpSync(`src/${target}`, out, { recursive: true });
   cpSync('src/icons', `${out}/icons`, { recursive: true });
-  for (const f of ['api.js', 'app.css', 'app.js', 'core.js', 'store.js']) cpSync(`src/shared/${f}`, `${out}/shared/${f}`);
+  for (const f of ['api.js', 'app.css', 'app.js', 'charts.js', 'core.js', 'native.js', 'store.js']) cpSync(`src/shared/${f}`, `${out}/shared/${f}`);
   cpSync('src/shared/privacy.html', `${out}/privacy.html`);
   writeFileSync(`${out}/${page}`, readFileSync(`${out}/${page}`, 'utf8').replace('<!--app-->', () => body));
 }
