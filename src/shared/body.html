@@ -1,0 +1,30 @@
+<header>
+  <img src="icons/icon.svg" alt="" width="34" height="34">
+  <h1>Codeforces Green Dot</h1>
+  <button id="refresh" type="button">Refresh</button>
+</header>
+<nav aria-label="Sections">
+  <button type="button" data-tab="friends">Friends</button>
+  <button type="button" data-tab="activity">Activity</button>
+  <button type="button" data-tab="submissions">Submissions</button>
+  <button type="button" data-tab="contests">Contests</button>
+  <button type="button" data-tab="settings">Settings</button>
+</nav>
+<main>
+  <section id="friends" aria-label="Friends">
+    <div id="friends-count" role="status"></div>
+    <form id="add">
+      <label for="handles">Add Codeforces handles</label>
+      <div class="field">
+        <input id="handles" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tourist, jiangly">
+        <button class="primary">Add</button>
+      </div>
+      <p id="add-note" role="status"></p>
+    </form>
+    <div id="friends-list"></div>
+  </section>
+  <section id="activity" aria-label="Recent activity"></section>
+  <section id="submissions" aria-label="Friends' submissions"></section>
+  <section id="contests" aria-label="Upcoming contests"></section>
+  <section id="settings" aria-label="Settings"></section>
+</main>
