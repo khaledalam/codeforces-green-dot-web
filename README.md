@@ -6,9 +6,8 @@ See which Codeforces friends are online, follow their submissions and recent blo
 
 - **Website and phone app**: a static site that can be installed from the browser.
 - **Chrome extension**: the same app in a popup, plus an online count on the icon, green dots beside handles on codeforces.com, and contest reminders.
-
 - **iOS and Android apps**: the same app in a native shell (`mobile`), with contest reminders.
-- **Telegram channel bot**: posts new Codeforces blog entries and contest reminders from a scheduled GitHub Action.
+- **Telegram channel bot** (not live yet): will post new Codeforces blog entries and contest reminders from a scheduled GitHub Action.
 
 There is no backend, account or database. Each browser calls the public Codeforces API directly and keeps its data locally.
 
