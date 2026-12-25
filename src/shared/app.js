@@ -9,6 +9,7 @@ const SOCIAL = [
   ['Original post', `${CF}/blog/entry/49868`], ['X', 'https://x.com/CFGreenDot'], ['Facebook', 'https://www.facebook.com/CfGreenDot'],
   ['Instagram', 'https://www.instagram.com/cfgreendot'], ['Source code', 'https://github.com/khaledalam/codeforces-green-dot-web'],
 ];
+const CONTACT = 'khaledalam.net@gmail.com';
 const MINUTE = 60 * 1000;
 const $ = (id) => document.getElementById(id);
 const TABS = ['friends', 'activity', 'submissions', 'contests', 'profile', 'settings'];
@@ -110,30 +111,63 @@ async function remove(key, handle) {
 }
 
 // Activity
-function actionRow(item, users) {
+let notice = null; // the item just reported or blocked, replaced by a message until dismissed
+
+async function hideItem(id) {
+  const { hidden } = await settings();
+  await saveSettings({ hidden: [...hidden.filter((x) => x !== id), id].slice(-500) });
+}
+async function unhideItem(id) { await saveSettings({ hidden: (await settings()).hidden.filter((x) => x !== id) }); }
+async function block(who) { await saveSettings({ blocked: core.mergeHandles((await settings()).blocked, [who]) }); }
+async function unblock(who) {
+  await saveSettings({ blocked: (await settings()).blocked.filter((x) => x.toLowerCase() !== who.toLowerCase()) });
+}
+
+function noticeRow({ id, action, kind, who, url }, act) {
+  const undo = h('button', { type: 'button', onclick: () => act(null, () => (action === 'block' ? unblock(who) : unhideItem(id))) }, 'Undo');
+  const done = h('button', { type: 'button', onclick: () => act(null) }, 'Done');
+  return h('li', { class: 'notice', role: 'status' }, action === 'block'
+    ? [h('p', {}, `You blocked ${who}. Their posts and comments are hidden. You can unblock them in Settings.`), h('div', { class: 'row' }, undo, done)]
+    : [h('p', {}, `This ${kind} by ${who} is now hidden. Send the report so we can look into it. You can also tell the Codeforces moderators on the original page.`),
+      h('div', { class: 'row' }, h('a', { class: 'button primary', href: core.reportUrl(CONTACT, { kind, who, url }) }, 'Email the report'), link(url, 'Open on Codeforces', 'button'), undo, done)]);
+}
+
+function actionRow(item, users, act) {
   const { blogEntry: blog, comment } = item;
-  const who = comment?.commentatorHandle ?? blog.authorHandle;
+  const id = core.actionId(item);
+  const who = core.actionAuthor(item);
+  const kind = comment ? 'comment' : 'post';
   const url = `${CF}/blog/entry/${blog.id}${comment ? `?#comment-${comment.id}` : ''}`;
+  if (notice?.id === id) return noticeRow(notice, act);
+  const about = { id, kind, who, url };
   return h('li', {},
     h('div', {}, profile(who, users[who.toLowerCase()]), h('span', { class: 'meta' }, ` ${comment ? 'commented' : 'posted'} ${core.ago(item.timeSeconds)}`)),
     link(url, plain(blog.title)),
-    comment && h('p', { class: 'quote' }, plain(comment.text)));
+    comment && h('p', { class: 'quote' }, plain(comment.text)),
+    h('div', { class: 'moderate' },
+      h('button', { type: 'button', ariaLabel: `Report ${kind} by ${who}`, onclick: () => act({ ...about, action: 'report' }, () => hideItem(id)) }, 'Report'),
+      h('button', { type: 'button', ariaLabel: `Block ${who}`, onclick: () => act({ ...about, action: 'block' }, () => block(who)) }, 'Block')));
 }
 
 async function loadActivity(force) {
   loading('activity', 'Loading recent posts and comments…');
   const result = await cached('actions', 2 * MINUTE, recentActions, force);
   const mine = new Set((await settings()).handles.map((x) => x.toLowerCase()));
-  const author = (i) => i.comment?.commentatorHandle ?? i.blogEntry.authorHandle;
+  const author = core.actionAuthor;
   const actions = result.value.filter((i) => i.blogEntry);
-  const draw = (users) => {
-    const shown = onlyFriends ? actions.filter((i) => mine.has(author(i).toLowerCase())) : actions;
-    const box = h('input', { type: 'checkbox', id: 'only-friends', checked: onlyFriends, onchange: (e) => { onlyFriends = e.target.checked; draw(users); } });
+  let latest = {};
+  const act = async (next, change) => { await change?.(); notice = next; await draw(); };
+  const draw = async (users = latest) => {
+    latest = users;
+    const { blocked, hidden } = await settings();
+    const allowed = core.allowedActions(actions, { blocked, hidden, keep: notice?.id });
+    const shown = onlyFriends ? allowed.filter((i) => mine.has(author(i).toLowerCase())) : allowed;
+    const box = h('input', { type: 'checkbox', id: 'only-friends', checked: onlyFriends, onchange: (e) => { onlyFriends = e.target.checked; draw(); } });
     $('activity').replaceChildren(...[stale(result), h('label', { class: 'toggle' }, box, 'Only my friends'),
-      shown.length ? h('ul', {}, shown.map((i) => actionRow(i, users))) : empty('None of your friends are in the latest 50 posts and comments.')].filter(Boolean));
+      shown.length ? h('ul', {}, shown.map((i) => actionRow(i, users, act))) : empty(onlyFriends ? 'None of your friends are in the latest 50 posts and comments.' : 'There is nothing to show right now.')].filter(Boolean));
   };
-  draw({});
-  draw((await presence([...new Set(actions.map(author))])).users); // adds rank colours and dots
+  await draw({});
+  await draw((await presence([...new Set(actions.map(author))])).users); // adds rank colours and dots
 }
 
 // Submissions
@@ -321,8 +355,17 @@ async function loadSettings() {
   const copy = h('button', { type: 'button', onclick: async () => {
     try { await navigator.clipboard.writeText((await settings()).handles.join(', ')); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; }
   } }, 'Copy my list');
+  const undoRow = (text, label, change) => h('li', { class: 'person' }, h('div', { class: 'grow' }, text),
+    h('button', { type: 'button', ariaLabel: label, onclick: async () => { await change(); notice = null; await loadSettings(); } }, label.split(' ')[0]));
+  const moderation = h('div', {}, h('h2', {}, 'Blocked and hidden'),
+    s.blocked.length || s.hidden.length
+      ? h('ul', {}, s.blocked.map((who) => undoRow(who, `Unblock ${who}`, () => unblock(who))),
+        s.hidden.length > 0 && undoRow(`${s.hidden.length} reported ${s.hidden.length === 1 ? 'item' : 'items'} hidden`, 'Show reported items', () => saveSettings({ hidden: [] })))
+      : h('p', { class: 'note' }, 'Use Report or Block under any post or comment in Activity. People you block are listed here.'),
+    h('p', { class: 'note' }, 'Questions or concerns about content: ', h('a', { href: `mailto:${CONTACT}` }, CONTACT)));
   $('settings').replaceChildren(...[
     importForm,
+    moderation,
     isExtension && h('div', {}, h('h2', {}, 'Extension'), toggle('dots', 'Show green dots on codeforces.com'), toggle('alerts', 'Alert me when a starred friend comes online'), toggle('reminders', 'Remind me 30 minutes before a contest')),
     isNative && h('div', {}, h('h2', {}, 'Notifications'), nativeReminders(s.reminders)),
     h('div', {}, h('h2', {}, 'Use it on another device'), h('p', { class: 'note' }, 'Copy your list, then paste it into the add box on the other device.'), h('div', { class: 'row' }, copy)),

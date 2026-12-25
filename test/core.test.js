@@ -98,3 +98,19 @@ test('plans Telegram messages once', async () => {
   assert.match(first[0].text, /<b>A &amp; B &lt;x&gt;<\/b>/);
   assert.equal(plan(actions, contests, { since: 100, sent: first.map((m) => m.key) }, 1000).length, 0);
 });
+test('activity leaves out blocked people, hidden items and buried posts', () => {
+  const post = (id, authorHandle, rating = 0) => ({ blogEntry: { id, authorHandle, rating } });
+  const comment = (id, commentatorHandle, under, rating = 0) => ({ ...under, comment: { id, commentatorHandle, rating } });
+  const all = [post(1, 'Ann'), post(2, 'Bob'), comment(7, 'Ann', post(2, 'Bob')), comment(8, 'bob', post(1, 'Ann')), post(3, 'Cy', -10), comment(1, 'Cy', post(1, 'Ann', -50)), {}];
+  const ids = (options) => core.allowedActions(all, options).map(core.actionId);
+  assert.deepEqual(ids(), ['b1', 'b2', 'c7', 'c8', 'c1']);
+  assert.deepEqual(ids({ blocked: ['BOB'] }), ['b1', 'c1']);
+  assert.deepEqual(ids({ hidden: ['b1'] }), ['b2', 'c7', 'c8', 'c1']);
+  assert.deepEqual(ids({ blocked: ['bob'], keep: 'c8' }), ['b1', 'c8', 'c1']);
+});
+test('report email carries the author and link', () => {
+  const url = new URL(core.reportUrl('a@b.c', { kind: 'comment', who: 'Ann', url: 'https://x.y/1?#comment-2' }));
+  assert.equal(url.pathname, 'a@b.c');
+  assert.equal(url.searchParams.get('subject'), 'Report: comment by Ann');
+  assert.match(url.searchParams.get('body'), /Author: Ann\nLink: https:\/\/x\.y\/1\?#comment-2\n/);
+});

@@ -21,7 +21,7 @@ export async function set(key, value) {
   localStorage.setItem(PREFIX + key, JSON.stringify(value));
 }
 
-export const DEFAULTS = { handles: [], apiKey: '', apiSecret: '', me: '', starred: [], dots: true, reminders: !isNative, alerts: true };
+export const DEFAULTS = { handles: [], apiKey: '', apiSecret: '', me: '', starred: [], blocked: [], hidden: [], dots: true, reminders: !isNative, alerts: true };
 export const settings = async () => ({ ...DEFAULTS, ...(await get('settings', {})) });
 export async function saveSettings(patch) {
   const next = { ...(await settings()), ...patch };

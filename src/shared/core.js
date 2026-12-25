@@ -127,3 +127,27 @@ export function suggestions(subs, mySolved, myRating) {
   return [...found.values()].map((i) => ({ ...i, by: [...i.by.values()] }))
     .sort((a, b) => b.by.length - a.by.length || distance(a.problem) - distance(b.problem));
 }
+
+// Activity: posts and comments written by other people.
+const BURIED = -10; // Codeforces readers have voted it down this far
+export const actionId = ({ blogEntry, comment }) => (comment ? `c${comment.id}` : `b${blogEntry.id}`);
+export const actionAuthor = ({ blogEntry, comment }) => comment?.commentatorHandle ?? blogEntry.authorHandle;
+
+/** Leave out blocked people (and comments under their posts), hidden items and heavily downvoted ones. */
+export function allowedActions(actions, { blocked = [], hidden = [], keep = '' } = {}) {
+  const people = new Set(blocked.map((x) => x.toLowerCase()));
+  const gone = new Set(hidden);
+  return actions.filter((i) => {
+    if (!i.blogEntry) return false;
+    const id = actionId(i);
+    if (id === keep) return true;
+    const byBlocked = [actionAuthor(i), i.blogEntry.authorHandle].some((x) => people.has(x.toLowerCase()));
+    return !byBlocked && !gone.has(id) && ((i.comment ?? i.blogEntry).rating ?? 0) > BURIED;
+  });
+}
+
+export function reportUrl(to, { kind, who, url }) {
+  const subject = `Report: ${kind} by ${who}`;
+  const body = `I am reporting this ${kind} shown in Codeforces Green Dot.\n\nAuthor: ${who}\nLink: ${url}\n\nWhat is wrong with it:\n`;
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
