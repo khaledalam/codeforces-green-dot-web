@@ -112,5 +112,5 @@ test('report email carries the author and link', () => {
   const url = new URL(core.reportUrl('a@b.c', { kind: 'comment', who: 'Ann', url: 'https://x.y/1?#comment-2' }));
   assert.equal(url.pathname, 'a@b.c');
   assert.equal(url.searchParams.get('subject'), 'Report: comment by Ann');
-  assert.match(url.searchParams.get('body'), /Author: Ann\nLink: https:\/\/x\.y\/1\?#comment-2\n/);
+  assert.match(url.searchParams.get('body'), /Author: Ann\r\nLink: https:\/\/x\.y\/1\?#comment-2\r\n/);
 });

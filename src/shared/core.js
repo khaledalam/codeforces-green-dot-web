@@ -149,5 +149,5 @@ export function allowedActions(actions, { blocked = [], hidden = [], keep = '' }
 export function reportUrl(to, { kind, who, url }) {
   const subject = `Report: ${kind} by ${who}`;
   const body = `I am reporting this ${kind} shown in Codeforces Green Dot.\n\nAuthor: ${who}\nLink: ${url}\n\nWhat is wrong with it:\n`;
-  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replaceAll('\n', '\r\n'))}`; // mail apps expect CRLF
 }
